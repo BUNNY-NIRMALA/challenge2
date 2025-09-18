@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>E-Commerce Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin:0;
+      background:#f7f9fb;
+      color:#333;
+    }
+    header {
+      background:#0f172a;
+      color:#fff;
+      padding:15px 20px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    header h1 { margin:0; font-size:22px; }
+    .cart {
+      background:#1e293b;
+      padding:8px 14px;
+      border-radius:6px;
+      cursor:pointer;
+    }
+    .container {
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap:18px;
+      padding:20px;
+    }
+    .card {
+      background:#fff;
+      border-radius:10px;
+      box-shadow:0 2px 6px rgba(0,0,0,0.08);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      transition:transform .2s;
+    }
+    .card:hover { transform:translateY(-3px); }
+    .card img {
+      width:100%; height:160px; object-fit:cover;
+    }
+    .info { padding:14px; flex:1; display:flex; flex-direction:column; }
+    .title { font-weight:600; margin-bottom:6px; }
+    .price { color:#16a34a; font-weight:bold; margin-bottom:6px; }
+    .rating { color:#fbbf24; margin-bottom:10px; }
+    .btn {
+      padding:10px;
+      text-align:center;
+      background:#0f172a;
+      color:#fff;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+      transition: background .2s;
+    }
+    .btn:hover { background:#1e293b; }
+
+    /* Cart Panel */
+    #cartPanel {
+      position:fixed;
+      right:-340px;
+      top:0;
+      height:100%;
+      width:320px;
+      background:#fff;
+      box-shadow:-2px 0 10px rgba(0,0,0,0.2);
+      transition:right .3s;
+      display:flex;
+      flex-direction:column;
+    }
+    #cartPanel.open { right:0; }
+    #cartPanel header {
+      background:#0f172a;
+      color:#fff;
+      padding:12px;
+    }
+    #cartItems {
+      flex:1;
+      overflow-y:auto;
+      padding:10px;
+    }
+    .cart-item {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:10px;
+      font-size:14px;
+    }
+    .cart-footer {
+      padding:12px;
+      border-top:1px solid #ddd;
+    }
+    .cart-footer strong { font-size:16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ShopEasy Dashboard</h1>
+    <div class="cart" id="cartBtn">🛒 Cart (<span id="cartCount">0</span>)</div>
+  </header>
+
+  <div class="container" id="productList">
+    <!-- Products dynamically injected -->
+  </div>
+
+  <!-- Cart Side Panel -->
+  <div id="cartPanel">
+    <header>🛒 Your Cart</header>
+    <div id="cartItems"></div>
+    <div class="cart-footer">
+      <div>Total: <strong>$<span id="cartTotal">0.00</span></strong></div>
+    </div>
+  </div>
+
+  <script>
+    const products = [
+      {id:1, name:"Wireless Headphones", price:59.99, img:"https://picsum.photos/300/200?random=1", rating:4},
+      {id:2, name:"Smart Watch", price:129.99, img:"https://picsum.photos/300/200?random=2", rating:5},
+      {id:3, name:"Bluetooth Speaker", price:39.99, img:"https://picsum.photos/300/200?random=3", rating:4},
+      {id:4, name:"DSLR Camera", price:499.99, img:"https://picsum.photos/300/200?random=4", rating:5},
+      {id:5, name:"Laptop", price:899.99, img:"https://picsum.photos/300/200?random=5", rating:5},
+      {id:6, name:"Gaming Mouse", price:25.99, img:"https://picsum.photos/300/200?random=6", rating:4}
+    ];
+
+    const cart = [];
+
+    const productList = document.getElementById('productList');
+    const cartBtn = document.getElementById('cartBtn');
+    const cartPanel = document.getElementById('cartPanel');
+    const cartItems = document.getElementById('cartItems');
+    const cartCount = document.getElementById('cartCount');
+    const cartTotal = document.getElementById('cartTotal');
+
+    // Render products
+    products.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <img src="${p.img}" alt="${p.name}">
+        <div class="info">
+          <div class="title">${p.name}</div>
+          <div class="price">$${p.price.toFixed(2)}</div>
+          <div class="rating">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</div>
+          <button class="btn" onclick="addToCart(${p.id})">Add to Cart</button>
+        </div>
+      `;
+      productList.appendChild(card);
+    });
+
+    // Toggle cart panel
+    cartBtn.addEventListener('click', () => {
+      cartPanel.classList.toggle('open');
+    });
+
+    // Add to cart
+    function addToCart(id) {
+      const product = products.find(p => p.id === id);
+      const item = cart.find(c => c.id === id);
+      if(item){
+        item.qty++;
+      } else {
+        cart.push({...product, qty:1});
+      }
+      updateCart();
+    }
+
+    // Update cart UI
+    function updateCart() {
+      cartItems.innerHTML = '';
+      let total = 0, count=0;
+      cart.forEach(item => {
+        total += item.price * item.qty;
+        count += item.qty;
+        const row = document.createElement('div');
+        row.className='cart-item';
+        row.innerHTML = `
+          <span>${item.name} x${item.qty}</span>
+          <span>$${(item.price*item.qty).toFixed(2)}</span>
+        `;
+        cartItems.appendChild(row);
+      });
+      cartCount.textContent = count;
+      cartTotal.textContent = total.toFixed(2);
+    }
+  </script>
+</body>
+</html>
